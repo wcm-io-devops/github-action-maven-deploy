@@ -13,12 +13,30 @@ inputs:
     description: Maven executable
     required: false
     default: mvn    
-  maven-deploy-args:
-    description: Maven goals and command line parameter to deploy the build
+  maven-goals:
+    description: Maven goals to execute (whitespace separated)
     required: false
-    default: -s ./.maven-settings.xml --ignore-transitive-repositories -Pcontinuous-integration -B clean deploy
+    default: clean deploy
+  maven-args:
+    description: >-
+      Maven command line parameters, one per line (whitespace-separated tokens also work;
+      use quotes for values containing spaces). Passed before the goals.
+    required: false
+    default: |
+      -s ./.maven-settings.xml
+      --ignore-transitive-repositories
+      -Pcontinuous-integration
+      -B
+  maven-deploy-args:
+    description: >-
+      DEPRECATED: use maven-goals and maven-args instead.
+      If set, it replaces both maven-goals and maven-args (legacy behavior).
+    required: false
   maven-additional-args:
-    description: Additional maven goals or command line parameters to be added to all maven calls
+    description: >-
+      Additional maven command line parameters, added to the defaults of maven-args instead of replacing them.
+      Inserted between maven-args and maven-goals. When the deprecated maven-deploy-args is used,
+      it is appended after it instead (legacy behavior).
     required: false
   sonatype-username:
     description: SONATYPE_USERNAME secret
@@ -62,8 +80,17 @@ runs:
         SONATYPE_USERNAME: ${{ inputs.sonatype-username }}
         SONATYPE_PASSWORD: ${{ inputs.sonatype-password }}
         MAVEN_EXECUTABLE: ${{ inputs.maven-executable }}
-        BUILD_ARGS: ${{ inputs.maven-deploy-args }} ${{ inputs.maven-additional-args }}
+        MAVEN_GOALS: ${{ inputs.maven-goals }}
+        MAVEN_ARGS_INPUT: ${{ inputs.maven-args }}
+        MAVEN_DEPLOY_ARGS: ${{ inputs.maven-deploy-args }}
+        MAVEN_ADDITIONAL_ARGS: ${{ inputs.maven-additional-args }}
       run: |
+        if [[ -n "$MAVEN_DEPLOY_ARGS" ]]; then
+          echo "::warning::Input 'maven-deploy-args' is deprecated, use 'maven-goals' and 'maven-args' instead."
+          BUILD_ARGS="$MAVEN_DEPLOY_ARGS $MAVEN_ADDITIONAL_ARGS"
+        else
+          BUILD_ARGS="$MAVEN_ARGS_INPUT"$'\n'"$MAVEN_ADDITIONAL_ARGS"$'\n'"$MAVEN_GOALS"
+        fi
         args=()
         while IFS= read -r arg; do args+=("$arg"); done < <(xargs -r printf '%s\n' <<< "$BUILD_ARGS")
         "$MAVEN_EXECUTABLE" "${args[@]}"

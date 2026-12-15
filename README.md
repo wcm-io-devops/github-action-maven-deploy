@@ -37,7 +37,29 @@ For all parameters, see [action.yml](action.yml).
 
 Maven dependencies are cached per OS, architecture, Java version, and hash of POMs, Maven extensions, and `.maven-settings.xml`. If that hash changes, an earlier cache for the same OS, architecture, and Java version can be restored. Maven Wrapper distributions are cached separately when wrapper properties are present. GitHub Actions cache scope restrictions apply.
 
-The default Maven arguments include `--ignore-transitive-repositories`, which ignores remote repositories introduced by transitive dependencies. This requires Maven 3.9.7 or later. If you override `maven-deploy-args`, include the option there to retain this behavior.
+## Maven goals and arguments
+
+The Maven call is composed of these inputs, in this order:
+
+| Input | Purpose |
+|-------|---------|
+| `maven-args` | Maven command line parameters, one per line |
+| `maven-additional-args` | Additional parameters, added to the defaults of `maven-args` |
+| `maven-goals` | Maven goals to execute |
+
+Setting `maven-args` replaces the whole default list (see [action.yml](action.yml) for the defaults). To only add parameters and keep the defaults, use `maven-additional-args`:
+
+```yaml
+with:
+  maven-additional-args: |
+    -Dfoo=bar
+```
+
+The default `maven-args` include `--ignore-transitive-repositories`, which ignores remote repositories introduced by transitive dependencies. This requires Maven 3.9.7 or later. If you override `maven-args`, include the option there to retain this behavior.
+
+### Deprecated: `maven-deploy-args`
+
+`maven-deploy-args` (goals and parameters in one string) is deprecated. If it is set, it replaces `maven-args` and `maven-goals`, `maven-additional-args` is appended after it, and a warning is logged. To migrate, move the goals to `maven-goals` and the parameters to `maven-args`, one per line.
 
 ## Releasing
 
