@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Maven Deploy
-        uses: wcm-io-devops/github-action-maven-deploy@v1
+        uses: wcm-io-devops/github-action-maven-deploy@v2
         with:
           java-version: 21
           maven-executable: ./mvnw
@@ -87,9 +87,11 @@ Setting `maven-env-args` replaces these defaults. Values must not contain spaces
 
 When a workflow run is re-run, `--update-artifacts` is added as well. It forces Maven to re-check artifacts that were cached as missing, e.g. an artifact that was released shortly before and was not yet available on Maven Central in the first attempt. This requires Maven 3.10 or later.
 
-### Deprecated: `maven-deploy-args`
+## Migration from v1 to v2
 
-`maven-deploy-args` (goals and parameters in one string) is deprecated. If it is set, it replaces `maven-args` and `maven-goals`, `maven-additional-args` is appended after it, and a warning is logged. To migrate, move the goals to `maven-goals` and the parameters to `maven-args`, one per line.
+- The Maven settings are no longer read from `.maven-settings.xml` in the project repository, the central Maven settings are used instead (see [Maven settings](#maven-settings)). If the build needs the NodeJS proxy repository, set the environment variable `WCMIO_NODEJS_PROXY: true` in the workflow job.
+- The deprecated inputs with goals and parameters in one string are removed:
+  - `maven-deploy-args`: move the goals to `maven-goals` and the parameters to `maven-args`, one per line.
 
 ## Releasing
 
